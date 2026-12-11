@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">YT Like</string>
     <string name="tile_label">Лайк трека</string>
+    <string name="tile_dislike_label">Дизлайк трека</string>
+    <string name="shortcut_like_short">Лайк</string>
+    <string name="shortcut_like_long">Лайкнуть трек</string>
+    <string name="shortcut_dislike_short">Дизлайк</string>
+    <string name="shortcut_dislike_long">Дизлайкнуть трек</string>
     <string name="channel_name">Кнопка лайка</string>
     <string name="volume_service_label">YT Like: лайк кнопкой громкости</string>
     <string name="volume_service_description">Долгое нажатие «громкость −», пока открыт YouTube Music, ставит лайк (или дизлайк) текущему треку и не меняет громкость. Короткое нажатие убавляет громкость как обычно. Приложение видит только кнопку «громкость −».</string>

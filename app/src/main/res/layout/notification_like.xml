@@ -29,6 +29,20 @@
     </LinearLayout>
 
     <TextView
+        android:id="@+id/dislike_button"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/dislike_button_bg"
+        android:gravity="center"
+        android:maxLines="1"
+        android:minWidth="48dp"
+        android:text="👎"
+        android:textColor="#FFFFFFFF"
+        android:textSize="16sp"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/like_button"
         android:layout_width="wrap_content"
         android:layout_height="48dp"

@@ -12,11 +12,26 @@ import android.widget.Toast
  * one short = done, two short = removed (undo like), one long = failed.
  */
 object Feedback {
+    enum class Pattern { DONE, REMOVED, FAILED }
+
     fun show(context: Context, result: Like.Result) {
-        val effect = when {
-            !result.ok -> VibrationEffect.createOneShot(400, VibrationEffect.DEFAULT_AMPLITUDE)
-            result.undo -> VibrationEffect.createWaveform(longArrayOf(0, 50, 120, 50), -1)
-            else -> VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE)
+        if (AppSettings.vibrate(context)) {
+            buzz(context, when {
+                !result.ok -> Pattern.FAILED
+                result.undo -> Pattern.REMOVED
+                else -> Pattern.DONE
+            })
+        }
+        if (AppSettings.toast(context)) {
+            Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun buzz(context: Context, pattern: Pattern) {
+        val effect = when (pattern) {
+            Pattern.FAILED -> VibrationEffect.createOneShot(400, VibrationEffect.DEFAULT_AMPLITUDE)
+            Pattern.REMOVED -> VibrationEffect.createWaveform(longArrayOf(0, 50, 120, 50), -1)
+            Pattern.DONE -> VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE)
         }
         val vibrator = context.getSystemService(Vibrator::class.java)
         if (Build.VERSION.SDK_INT >= 33) {
@@ -25,6 +40,5 @@ object Feedback {
         } else {
             vibrator?.vibrate(effect)
         }
-        Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()
     }
 }

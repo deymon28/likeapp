@@ -38,7 +38,13 @@ object Like {
     private val UNDO = listOf("undo", "remove", "unlike", "убрать", "отмен")
 
     /** [undo] is true when the press removed an existing like/dislike instead of adding one. */
-    data class Result(val ok: Boolean, val message: String, val undo: Boolean = false)
+    data class Result(
+        val ok: Boolean,
+        val message: String,
+        val undo: Boolean = false,
+        val track: String = "",
+        val artist: String = "",
+    )
 
     fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences("ytlike", Context.MODE_PRIVATE)
@@ -123,8 +129,9 @@ object Like {
         return actions.firstOrNull { looksLikeLike(it.title) }
     }
 
-    fun like(context: Context): Result = press(
+    fun like(context: Context, source: Source = Source.APP): Result = press(
         context,
+        source,
         emoji = "👍",
         customAction = { findCustomAction(context, it) },
         notificationAction = { findNotificationAction(context, it) },
@@ -132,8 +139,9 @@ object Like {
         notFound = "Кнопка лайка не найдена — открой YT Like и выбери её вручную",
     )
 
-    fun dislike(context: Context): Result = press(
+    fun dislike(context: Context, source: Source = Source.APP): Result = press(
         context,
+        source,
         emoji = "👎",
         customAction = { controller ->
             customActions(controller).firstOrNull { looksLikeDislike(it.action, it.name) }
@@ -147,6 +155,20 @@ object Like {
 
     private fun press(
         context: Context,
+        source: Source,
+        emoji: String,
+        customAction: (MediaController) -> PlaybackState.CustomAction?,
+        notificationAction: (String) -> Notification.Action?,
+        thumbUp: Boolean,
+        notFound: String,
+    ): Result {
+        val result = doPress(context, emoji, customAction, notificationAction, thumbUp, notFound)
+        History.record(context, source, thumbUp, result)
+        return result
+    }
+
+    private fun doPress(
+        context: Context,
         emoji: String,
         customAction: (MediaController) -> PlaybackState.CustomAction?,
         notificationAction: (String) -> Notification.Action?,
@@ -156,18 +178,19 @@ object Like {
         if (!hasAccess(context)) return Result(false, "Нет доступа к уведомлениям — открой YT Like")
         val controller = target(context) ?: return Result(false, "YouTube Music сейчас не играет")
         val track = title(controller)
+        val artist = artist(controller)
 
         customAction(controller)?.let { action ->
             controller.transportControls.sendCustomAction(action, action.extras)
             Log.i(TAG, "custom action ${action.action} (${action.name}) -> $track")
-            return Result(true, "$emoji ${action.name}: $track", isUndo(action.name))
+            return Result(true, "$emoji ${action.name}: $track", isUndo(action.name), track, artist)
         }
 
         notificationAction(controller.packageName)?.let { action ->
             try {
                 action.actionIntent.send()
                 Log.i(TAG, "notification action ${action.title} -> $track")
-                return Result(true, "$emoji ${action.title}: $track", isUndo(action.title))
+                return Result(true, "$emoji ${action.title}: $track", isUndo(action.title), track, artist)
             } catch (e: PendingIntent.CanceledException) {
                 Log.w(TAG, "notification action cancelled", e)
             }
@@ -176,11 +199,11 @@ object Like {
         if (controller.ratingType == Rating.RATING_THUMB_UP_DOWN) {
             controller.transportControls.setRating(Rating.newThumbRating(thumbUp))
             Log.i(TAG, "thumb rating $thumbUp -> $track")
-            return Result(true, "$emoji $track")
+            return Result(true, "$emoji $track", track = track, artist = artist)
         }
 
         Log.w(TAG, "$emoji action not found:\n" + describe(context))
-        return Result(false, notFound)
+        return Result(false, notFound, track = track, artist = artist)
     }
 
     /** Text dump of every session and its actions, for logcat and the main screen. */

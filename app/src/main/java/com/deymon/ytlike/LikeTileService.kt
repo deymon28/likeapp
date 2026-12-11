@@ -8,7 +8,7 @@ class LikeTileService : TileService() {
     override fun onStartListening() = render()
 
     override fun onClick() {
-        Feedback.show(this, Like.like(this))
+        Feedback.show(this, Like.like(this, Source.TILE))
         render()
     }
 

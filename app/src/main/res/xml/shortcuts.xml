@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_like"
+        android:shortcutId="like"
+        android:shortcutLongLabel="@string/shortcut_like_long"
+        android:shortcutShortLabel="@string/shortcut_like_short">
+        <intent
+            android:action="com.deymon.ytlike.SHORTCUT_LIKE"
+            android:targetClass="com.deymon.ytlike.ShortcutActivity"
+            android:targetPackage="com.deymon.ytlike" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_dislike"
+        android:shortcutId="dislike"
+        android:shortcutLongLabel="@string/shortcut_dislike_long"
+        android:shortcutShortLabel="@string/shortcut_dislike_short">
+        <intent
+            android:action="com.deymon.ytlike.SHORTCUT_DISLIKE"
+            android:targetClass="com.deymon.ytlike.ShortcutActivity"
+            android:targetPackage="com.deymon.ytlike" />
+    </shortcut>
+</shortcuts>

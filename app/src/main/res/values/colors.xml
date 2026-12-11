@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only for the window shown before the UI is drawn; the app itself draws with Palette in Ui.kt. -->
+    <color name="window_bg">#FFF4F4F6</color>
+</resources>

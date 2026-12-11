@@ -16,13 +16,11 @@ import android.view.accessibility.AccessibilityEvent
  * Long press of volume down likes (or dislikes) the current track without changing the volume.
  *
  * While YouTube Music has a session, every volume-down press is swallowed: a short press is
- * replayed as a normal volume step, a press held for [LONG_PRESS_MS] triggers the action instead.
+ * replayed as a normal volume step, a press held for [AppSettings.longPressMs] triggers the action instead.
  * Accessibility only sees keys while the screen is on, so with the screen off this does nothing.
  */
 class VolumeKeyService : AccessibilityService() {
     companion object {
-        private const val LONG_PRESS_MS = 500L
-
         const val KEY_VOLUME_ACTION = "volume_action"
         const val ACTION_LIKE = "like"
         const val ACTION_DISLIKE = "dislike"
@@ -44,8 +42,8 @@ class VolumeKeyService : AccessibilityService() {
     private val longPress = Runnable {
         fired = true
         val result = when (action()) {
-            ACTION_DISLIKE -> Like.dislike(this)
-            else -> Like.like(this)
+            ACTION_DISLIKE -> Like.dislike(this, Source.VOLUME)
+            else -> Like.like(this, Source.VOLUME)
         }
         Feedback.show(this, result)
         MediaListenerService.refresh()
@@ -59,7 +57,7 @@ class VolumeKeyService : AccessibilityService() {
                 controller = interceptFor()
                 if (controller == null) return false
                 fired = false
-                handler.postDelayed(longPress, LONG_PRESS_MS)
+                handler.postDelayed(longPress, AppSettings.longPressMs(this).toLong())
                 true
             }
             KeyEvent.ACTION_UP -> {

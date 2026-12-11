@@ -11,6 +11,7 @@ import android.graphics.drawable.Icon
 import android.media.session.MediaController
 import android.media.session.PlaybackState
 import android.os.Build
+import android.view.View
 import android.widget.RemoteViews
 
 /** Silent ongoing notification with a big "like" button, visible on the lock screen. */
@@ -44,7 +45,7 @@ object LikeNotification {
 
     fun update(context: Context, controller: MediaController?) {
         val state = controller?.playbackState?.state
-        val enabled = Like.prefs(context).getBoolean(Like.KEY_SHOW_NOTIFICATION, true)
+        val enabled = AppSettings.showNotification(context)
         if (controller == null || state == null || state in INACTIVE_STATES || !enabled) {
             cancel(context)
             return
@@ -59,14 +60,17 @@ object LikeNotification {
         val label = "👍 " + (Like.findCustomAction(context, controller)?.name?.toString()
             ?.takeIf { it.isNotBlank() } ?: "Нравится")
         val likeIntent = LikeReceiver.pendingIntent(context)
+        val dislikeIntent = if (AppSettings.notificationDislike(context)) {
+            LikeReceiver.pendingIntent(context, dislike = true)
+        } else null
 
         val contentIntent = context.packageManager.getLaunchIntentForPackage(controller.packageName)
             ?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE) }
 
         // HyperOS hides notification content on a locked screen and shows the public version
         // instead (by default just the app name), so the public version carries the button too.
-        val publicVersion = builder(context, title, artist, label, likeIntent, contentIntent).build()
-        val notification = builder(context, title, artist, label, likeIntent, contentIntent)
+        val publicVersion = builder(context, title, artist, label, likeIntent, dislikeIntent, contentIntent).build()
+        val notification = builder(context, title, artist, label, likeIntent, dislikeIntent, contentIntent)
             .setPublicVersion(publicVersion)
             .build()
 
@@ -79,6 +83,7 @@ object LikeNotification {
         artist: String,
         label: String,
         likeIntent: PendingIntent,
+        dislikeIntent: PendingIntent?,
         contentIntent: PendingIntent?,
     ): Notification.Builder {
         val views = RemoteViews(context.packageName, R.layout.notification_like).apply {
@@ -86,9 +91,13 @@ object LikeNotification {
             setTextViewText(R.id.artist, artist)
             setTextViewText(R.id.like_button, label)
             setOnClickPendingIntent(R.id.like_button, likeIntent)
+            if (dislikeIntent != null) {
+                setViewVisibility(R.id.dislike_button, View.VISIBLE)
+                setOnClickPendingIntent(R.id.dislike_button, dislikeIntent)
+            }
         }
 
-        return Notification.Builder(context, CHANNEL_ID)
+        val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_thumb_up)
             .setContentTitle(title)
             .setContentText(artist)
@@ -106,6 +115,15 @@ object LikeNotification {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_STATUS)
             .setContentIntent(contentIntent)
+
+        if (dislikeIntent != null) {
+            builder.addAction(
+                Notification.Action.Builder(
+                    Icon.createWithResource(context, R.drawable.ic_thumb_down), "👎", dislikeIntent
+                ).build()
+            )
+        }
+        return builder
     }
 
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)!!
